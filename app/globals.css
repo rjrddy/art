@@ -2,7 +2,7 @@
 
 /* ─── Tokens ─────────────────────────────────────────────────────────── */
 :root {
-  --void: #08090b;
+  --void: #0a1a30;
 
   --ink:   rgba(255, 255, 255, 0.94);
   --ink-2: rgba(255, 255, 255, 0.66);
@@ -50,16 +50,31 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-::selection { background: var(--accent); color: var(--void); }
-
-/* One photograph, fixed behind everything. Undimmed. */
-.backdrop {
+/* Ambient wash — a few very soft color pools give backdrop-filter something
+   to blur, so glass panels read as glass instead of flat rectangles. */
+body::before {
+  content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  background:
+    radial-gradient(60vw 60vw at 12% 8%, rgba(89, 255, 185, 0.10), transparent 60%),
+    radial-gradient(55vw 55vw at 88% 92%, rgba(80, 140, 220, 0.18), transparent 60%),
+    radial-gradient(45vw 45vw at 60% 40%, rgba(30, 60, 110, 0.35), transparent 65%);
 }
-.backdrop img { object-fit: cover; }
+
+::selection { background: var(--accent); color: var(--void); }
+
+/* Shell — pushes content clear of the left rail on wide screens. */
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 720px) {
+  .shell { padding-left: 96px; }
+}
 
 /* ─── Type ───────────────────────────────────────────────────────────── */
 .display  { font-family: var(--font-display), Georgia, serif; }
@@ -127,21 +142,31 @@ body {
   text-shadow: var(--text-halo);
 }
 
-/* ─── Pill nav ──────────────────────────────────────────────────────── */
-.pill-nav {
-  position: sticky;
-  top: var(--s3);
+/* ─── Rail nav (left, vertical) ─────────────────────────────────────── */
+.rail-nav {
+  position: fixed;
+  top: 50%;
+  left: var(--s3);
+  transform: translateY(-50%);
   z-index: 50;
-  margin: var(--s3) auto 0;
-  padding: 0 var(--s4);
-  display: flex;
-  justify-content: center;
+  animation: rail-slide 0.7s var(--ease) both;
 }
-.pill-nav__inner {
-  display: inline-flex;
+@keyframes rail-slide {
+  from {
+    opacity: 0;
+    transform: translate(calc(-100% - var(--s4)), -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+.rail-nav__inner {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--s1);
-  padding: var(--s1) var(--s1);
+  padding: var(--s2) var(--s1);
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
           backdrop-filter: var(--glass-blur);
@@ -150,41 +175,93 @@ body {
   box-shadow: var(--glass-shadow);
   transition: background-color 0.25s ease, border-color 0.25s ease;
 }
-.pill-nav__inner:hover {
+.rail-nav__inner:hover {
   background: var(--glass-bg-hover);
   border-color: var(--glass-line-hover);
 }
-.pill-nav__brand {
-  padding: 0.5rem 0.9rem;
-  font-family: var(--font-display), serif;
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 0.9375rem;
-}
-.pill-nav__link {
-  padding: 0.5rem 0.9rem;
-  color: var(--ink-2);
-  text-decoration: none;
-  font-size: 0.8125rem;
+.rail-nav__brand,
+.rail-nav__link,
+.rail-nav__cta {
+  position: relative;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
-  transition: color 0.2s ease, background 0.2s ease;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  transition: background 0.25s ease, color 0.2s ease, opacity 0.2s ease;
 }
-.pill-nav__link:hover { color: var(--ink); }
-.pill-nav__link[aria-current="page"] {
+.rail-nav__brand {
+  font-family: var(--font-display), serif;
+  font-size: 1.125rem;
+  color: var(--ink);
+  margin-bottom: var(--s1);
+}
+.rail-nav__link {
+  color: var(--ink-2);
+}
+.rail-nav__link:hover { color: var(--ink); background: var(--glass-bg-hover); }
+.rail-nav__link[aria-current="page"] {
   color: var(--accent);
   background: var(--accent-dim);
 }
-.pill-nav__cta {
-  padding: 0.5rem 0.9rem;
+.rail-nav__cta {
   color: var(--void);
   background: var(--accent);
-  border-radius: 999px;
-  text-decoration: none;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  transition: opacity 0.2s ease;
+  margin-top: var(--s1);
 }
-.pill-nav__cta:hover { opacity: 0.9; }
+.rail-nav__cta:hover { opacity: 0.9; }
+
+/* Slide-out tooltip on hover — same easing as Reveal. */
+.rail-nav__label {
+  position: absolute;
+  left: calc(100% + var(--s2));
+  top: 50%;
+  transform: translate(-8px, -50%);
+  padding: 0.35rem 0.65rem;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+          backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.35s var(--ease);
+}
+.rail-nav__brand:hover .rail-nav__label,
+.rail-nav__link:hover .rail-nav__label,
+.rail-nav__cta:hover .rail-nav__label,
+.rail-nav__brand:focus-visible .rail-nav__label,
+.rail-nav__link:focus-visible .rail-nav__label,
+.rail-nav__cta:focus-visible .rail-nav__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* Mobile: rail collapses into a bottom pill. */
+@media (max-width: 719px) {
+  .rail-nav {
+    top: auto;
+    bottom: var(--s3);
+    left: 50%;
+    transform: translateX(-50%);
+    animation: rail-slide-up 0.7s var(--ease) both;
+  }
+  @keyframes rail-slide-up {
+    from { opacity: 0; transform: translate(-50%, calc(100% + var(--s4))); }
+    to   { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .rail-nav__inner {
+    flex-direction: row;
+    padding: var(--s1) var(--s2);
+  }
+  .rail-nav__brand { margin-bottom: 0; margin-right: var(--s1); }
+  .rail-nav__cta   { margin-top: 0;   margin-left: var(--s1); }
+  .rail-nav__label { display: none; }
+}
 
 /* ─── Photo masonry ──────────────────────────────────────────────────── */
 .gallery-masonry {
@@ -256,7 +333,7 @@ body {
   display: grid;
   place-items: center;
   padding: var(--s5);
-  background: rgba(4, 5, 7, 0.9);
+  background: rgba(6, 14, 26, 0.9);
   -webkit-backdrop-filter: blur(20px);
           backdrop-filter: blur(20px);
   animation: lb-fade 0.2s ease;
